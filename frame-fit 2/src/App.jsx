@@ -99,7 +99,7 @@ function SpecSlider({ label, unit, min, max, value, onChange }) {
   );
 }
 
-function ReviewCard({ item, onSelectReport }) {
+function ReviewCard({ item }) {
   const [open, setOpen] = useState(false);
   const isSuccess = item.result === 'success' || item.status === 'success';
   const tipsEntries = item.tips && typeof item.tips === 'object' ? Object.entries(item.tips) : [];
@@ -126,20 +126,13 @@ function ReviewCard({ item, onSelectReport }) {
 
         {item.summary && <p className="mt-1.5 text-sm text-sub">{item.summary}</p>}
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4">
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className="flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink hover:bg-gray-100"
+            className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink hover:bg-gray-100"
           >
             {open ? '체크포인트 닫기' : '체크포인트 보기'}
-          </button>
-          <button
-            type="button"
-            onClick={onSelectReport}
-            className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
-          >
-            내 체형 분석표 열기
           </button>
         </div>
       </div>
@@ -424,11 +417,7 @@ export default function App() {
           {filteredReviews.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredReviews.map((r, idx) => (
-                <ReviewCard
-                  key={r.id || idx}
-                  item={r}
-                  onSelectReport={() => setReportOpen(true)}
-                />
+                <ReviewCard key={r.id || idx} item={r} />
               ))}
             </div>
           ) : (
