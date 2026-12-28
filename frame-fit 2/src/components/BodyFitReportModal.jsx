@@ -8,15 +8,6 @@ export const GENDER_OPTIONS = [
 
 export const WORKOUT_TYPES = ['웨이트트레이닝', '러닝·유산소', '크로스핏·기능성', '맨몸·짐웨어'];
 
-const BODY_TYPE_OPTIONS = [
-  { id: "auto", label: "자동 판정" },
-  { id: "밸런스형", label: "밸런스형" },
-  { id: "상체 프레임형", label: "상체 프레임형" },
-  { id: "하체 볼륨형", label: "하체 볼륨형" },
-  { id: "상·하체 복합형", label: "상·하체 복합형" },
-  { id: "3대 500 벌크형", label: "3대 500 벌크형" },
-];
-
 export const BODY_PARTS = [
   { id: 'shoulder', label: '어깨·가슴 발달' },
   { id: 'back', label: '등·광배 발달' },
@@ -98,10 +89,9 @@ export function buildFitAnalysis(rawSpec) {
 
   const upperLevel = upperScore >= 55 ? '상체 단면 주의' : upper || upperScore >= 25 ? '상체 여유 체크' : '표준 상체';
   const lowerLevel = lowerScore >= 55 ? '하체 통 주의' : lower || lowerScore >= 15 ? '하체 여유 체크' : '표준 하체';
-  const autoBodyType =
+  const bodyType =
     upper && lower ? '상·하체 복합형' : upper ? '상체 프레임형' : lower ? '하체 볼륨형' : '밸런스형';
   const fitLabel = FIT_STYLES.find((f) => f.id === fitStyle)?.label || fitStyle;
-  const bodyType = selectedBodyType === "auto" ? autoBodyType : selectedBodyType;
   const genderLabel = gender === 'female' ? '여성 기준' : '남성 기준';
 
   let topBase = gender === 'female' ? 'M (90)' : '105';
@@ -319,28 +309,7 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 6 }}>체형 특징 ({parts.length}개 선택)</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
-        {BODY_TYPE_OPTIONS.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => setSelectedBodyType(opt.id)}
-            style={{
-              padding: "6px 10px",
-              fontSize: "12px",
-              fontWeight: 700,
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              cursor: "pointer",
-              background: selectedBodyType === opt.id ? "#0f172a" : "#ffffff",
-              color: selectedBodyType === opt.id ? "#ffffff" : "#0f172a",
-            }}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-      {BODY_PARTS.map((p) => {
+            {BODY_PARTS.map((p) => {
               const active = parts.includes(p.id);
               return <button key={p.id} type="button" onClick={() => togglePart(p.id)} style={{ padding: '6px 11px', borderRadius: 999, border: '1px solid #0f172a', background: active ? '#0f172a' : '#ffffff', color: active ? '#ffffff' : '#0f172a', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{p.label}</button>;
             })}
