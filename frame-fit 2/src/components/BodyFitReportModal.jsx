@@ -81,48 +81,57 @@ export function buildFitAnalysis(rawSpec) {
     upper && lower ? '상·하체 복합형' : upper ? '상체 프레임형' : lower ? '하체 볼륨형' : '밸런스형';
   const fitLabel = FIT_STYLES.find((f) => f.id === fitStyle)?.label || fitStyle;
 
-  // 체중 + 키 비율(BMI) + 핏 스타일을 반영한 상의 사이즈 계산
+  // 상의: 체중과 체형·핏에 반응하고, 키 변화에 따른 소매·기장 뉘앙스도 함께 반영
   let topBase = '105';
   if (topPref !== '자동 계산') {
     topBase = topPref;
   } else {
-    const upperBonus = (parts.includes('shoulder') ? 2.2 : 0) + (parts.includes('back') ? 2.0 : 0) + (parts.includes('arm') ? 1.8 : 0) + (parts.includes('traps') ? 1.2 : 0);
-    const rawTop = (w - 50) * 0.36 + upperBonus + (fitStyle === 'relaxed' || fitStyle === 'wide' ? 3.5 : fitStyle === 'clean' ? -2 : 1) + 95;
-    if (rawTop >= 114) topBase = '115 이상';
-    else if (rawTop >= 108) topBase = '110';
-    else if (rawTop >= 103) topBase = '105';
-    else if (rawTop >= 98) topBase = '100';
+    const upperBonus =
+      (parts.includes('shoulder') ? 2.4 : 0) +
+      (parts.includes('back') ? 2.2 : 0) +
+      (parts.includes('arm') ? 2.0 : 0) +
+      (parts.includes('traps') ? 1.4 : 0);
+    const fitShift =
+      fitStyle === 'relaxed' || fitStyle === 'wide' ? 3.5 : fitStyle === 'clean' ? -2.0 : 1.0;
+    const heightShift = (h - 175) * 0.08;
+    const rawTop = (w - 55) * 0.38 + upperBonus + fitShift + heightShift + 96;
+
+    if (rawTop >= 113) topBase = '115 이상';
+    else if (rawTop >= 107.5) topBase = '110';
+    else if (rawTop >= 102.5) topBase = '105';
+    else if (rawTop >= 97.5) topBase = '100';
     else topBase = '95';
   }
 
   const topFitNote =
     fitStyle === 'clean' ? '어깨·가슴 정핏' : fitStyle === 'semiover' ? '단정 세미여유' : fitStyle === 'relaxed' ? '상체 넉넉핏' : '와이드 상체핏';
-  const topSize = `${topBase} · ${topFitNote}`;
+  const topLenNote =
+    shortLen ? '짧은 기장' : longLimb || h >= 182 ? '소매·기장 여유' : h <= 168 ? '짧지 않은 기장' : '표준 기장';
+  const topSize = `${topBase} · ${topFitNote} (${topLenNote})`;
 
-  // 체중과 키의 상대 비율(체중 - (키 - 100) * 0.85) + 체형/핏을 반영해 하의 인치가 자연스럽게 변하도록 계산
+  // 하의: 체중이 늘면 인치가 올라가고, 키가 커져도 하의 인치가 반대로 줄어들지 않고 기장·여유가 함께 반영
   let bottomBase = '32~33인치';
   if (bottomPref !== '자동 계산') {
     bottomBase = bottomPref;
   } else {
-    const ideal = (h - 100) * 0.85;
-    const diff = w - ideal;
-    let inchNum = 31 + diff * 0.24;
-    if (parts.includes('thigh')) inchNum += 1.4;
-    if (parts.includes('hip')) inchNum += 1.0;
-    if (fitStyle === 'wide') inchNum += 1.3;
-    else if (fitStyle === 'relaxed') inchNum += 0.6;
-    else if (fitStyle === 'clean') inchNum -= 0.5;
+    const weightStep = (w - 75) * 0.14;
+    const heightStep = (h - 175) * 0.04;
+    const lowerBonus = (parts.includes('thigh') ? 1.6 : 0) + (parts.includes('hip') ? 1.2 : 0);
+    const styleShift =
+      fitStyle === 'wide' ? 1.4 : fitStyle === 'relaxed' ? 0.7 : fitStyle === 'clean' ? -0.4 : 0.2;
+    const inchNum = 31.2 + weightStep + heightStep + lowerBonus + styleShift;
 
     if (inchNum >= 35.5) bottomBase = '36인치 이상';
     else if (inchNum >= 33.5) bottomBase = '34~35인치';
     else if (inchNum >= 31.5) bottomBase = '32~33인치';
-    else if (inchNum >= 29.8) bottomBase = '30~31인치';
+    else if (inchNum >= 29.6) bottomBase = '30~31인치';
     else bottomBase = '28~29인치';
   }
 
   const bottomFitNote =
     fitStyle === 'wide' ? '와이드 핏' : fitStyle === 'relaxed' ? '릴랙스 여유 핏' : fitStyle === 'semiover' ? '세미와이드 핏' : '스트레이트 정핏';
-  const lenTag = shortLen ? '짧은 기장' : longLimb ? '긴 기장' : '기본 기장';
+  const lenTag =
+    shortLen ? '짧은 기장' : longLimb || h >= 182 ? '롱기장 여유' : h <= 168 ? '기장 줄임 추천' : '기본 기장';
   const bottomSize = `${bottomBase} · ${bottomFitNote} (${lenTag})`;
 
   const upperTip = parts.includes('arm')
