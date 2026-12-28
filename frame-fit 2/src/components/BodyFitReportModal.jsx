@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 const BODY_PARTS = [
   { id: 'shoulder', label: '어깨·가슴 두꺼움' },
@@ -21,42 +21,35 @@ const FIT_STYLES = [
 const TOP_SIZES = ['자동 추천', '100', '105', '110', '115 이상'];
 const BOTTOM_SIZES = ['자동 추천', '30~31인치 (S~M)', '32~33인치 (M~L)', '34인치 이상 (L~XL+)'];
 
-export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyncSpec, reviews = [] }) {
-  const [height, setHeight] = useState(initialSpec?.height ?? 175);
-  const [weight, setWeight] = useState(initialSpec?.weight ?? 92);
-  const [parts, setParts] = useState(initialSpec?.frameTypes?.length ? initialSpec.frameTypes : ['shoulder', 'back', 'thigh']);
-  const [fitStyle, setFitStyle] = useState(initialSpec?.fitPreference || 'semiover');
-  const [category, setCategory] = useState(initialSpec?.category || '전체 기준');
-  const [topPref, setTopPref] = useState(initialSpec?.topSizePref || '자동 추천');
-  const [bottomPref, setBottomPref] = useState(initialSpec?.bottomSizePref || '자동 추천');
+export default function BodyFitReportModal({ isOpen, onClose, spec, onChangeSpec, reviews = [] }) {
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen || !initialSpec) return;
-    if (initialSpec.height) setHeight(Number(initialSpec.height));
-    if (initialSpec.weight) setWeight(Number(initialSpec.weight));
-    if (Array.isArray(initialSpec.frameTypes)) setParts(initialSpec.frameTypes);
-    if (initialSpec.fitPreference) setFitStyle(initialSpec.fitPreference);
-    if (initialSpec.category) setCategory(initialSpec.category);
-    if (initialSpec.topSizePref) setTopPref(initialSpec.topSizePref);
-    if (initialSpec.bottomSizePref) setBottomPref(initialSpec.bottomSizePref);
-    setCopied(false);
-  }, [isOpen, initialSpec]);
-
   if (!isOpen) return null;
 
+  const safeSpec = spec || {};
+  const height = Number(safeSpec.height) || 175;
+  const weight = Number(safeSpec.weight) || 92;
+  const parts = Array.isArray(safeSpec.frameTypes) ? safeSpec.frameTypes : [];
+  const fitStyle = safeSpec.fitPreference || 'semiover';
+  const category = safeSpec.category || '전체 기준';
+  const topPref = safeSpec.topSizePref || '자동 추천';
+  const bottomPref = safeSpec.bottomSizePref || '자동 추천';
+
+  const updateSpec = (patch) => {
+    if (typeof onChangeSpec === 'function') {
+      onChangeSpec(patch);
+    }
+  };
+
   const togglePart = (id) => {
-    setParts((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      onSyncSpec?.({ frameTypes: next });
-      return next;
-    });
+    const next = parts.includes(id) ? parts.filter((x) => x !== id) : [...parts, id];
+    updateSpec({ frameTypes: next });
   };
 
   const report = useMemo(() => {
-    const h = Number(height) > 0 ? Number(height) : 175;
-    const w = Number(weight) > 0 ? Number(weight) : 92;
+    const h = height > 0 ? height : 175;
+    const w = weight > 0 ? weight : 92;
     const bmi = Number((w / ((h / 100) * (h / 100))).toFixed(1));
     const upper = parts.some((p) => ['shoulder', 'back', 'traps', 'arm'].includes(p));
     const lower = parts.some((p) => ['thigh', 'hip'].includes(p));
@@ -87,7 +80,13 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
           : '31~33인치 / 스탠다드·세미와이드';
 
     const matched = Array.isArray(reviews)
-      ? reviews.filter((r) => category === '전체 기준' || JSON.stringify(r).toLowerCase().includes(category.split('·')[0].toLowerCase())).slice(0, 2)
+      ? reviews
+          .filter(
+            (r) =>
+              category === '전체 기준' ||
+              JSON.stringify(r).toLowerCase().includes(category.split('·')[0].toLowerCase())
+          )
+          .slice(0, 2)
       : [];
 
     const text = [
@@ -98,7 +97,9 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
       `- 상의 추천: ${topGuide}`,
       `- 하의 추천: ${bottomGuide}`,
       note.trim() ? `- 메모: ${note.trim()}` : '',
-    ].filter(Boolean).join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     return { h, w, bmi, bodyType, upper, lower, topGuide, bottomGuide, matched, text };
   }, [height, weight, parts, fitStyle, category, topPref, bottomPref, note, reviews]);
@@ -112,19 +113,92 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 99999 }} onClick={onClose}>
-      <div style={{ width: '100%', maxWidth: 760, maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#fff', color: '#111827', borderRadius: 16, padding: 24 }} onClick={(e) => e.stopPropagation()}>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(0,0,0,0.65)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        zIndex: 99999,
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 760,
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          backgroundColor: '#ffffff',
+          color: '#111827',
+          borderRadius: 16,
+          padding: 24,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>체형·사이즈 인바디 스타일 분석표</h2>
-          <button type="button" onClick={onClose} style={{ border: '1px solid #d1d5db', borderRadius: 8, padding: '6px 12px', background: '#f9fafb', fontWeight: 700, cursor: 'pointer' }}>닫기</button>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ border: '1px solid #d1d5db', borderRadius: 8, padding: '6px 12px', background: '#f9fafb', fontWeight: 700, cursor: 'pointer' }}
+          >
+            닫기
+          </button>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 14 }}>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>키 (cm)<input type="number" value={height} onChange={(e) => { const v = Number(e.target.value); setHeight(v); if (v >= 140 && v <= 220) onSyncSpec?.({ height: v }); }} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box' }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>체중 (kg)<input type="number" value={weight} onChange={(e) => { const v = Number(e.target.value); setWeight(v); if (v >= 40 && v <= 180) onSyncSpec?.({ weight: v }); }} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box' }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>고민 품목<select value={category} onChange={(e) => { setCategory(e.target.value); onSyncSpec?.({ category: e.target.value }); }} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>상의 기준<select value={topPref} onChange={(e) => { setTopPref(e.target.value); onSyncSpec?.({ topSizePref: e.target.value }); }} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}>{TOP_SIZES.map((s) => <option key={s}>{s}</option>)}</select></label>
-          <label style={{ fontSize: 12, fontWeight: 700 }}>하의 기준<select value={bottomPref} onChange={(e) => { setBottomPref(e.target.value); onSyncSpec?.({ bottomSizePref: e.target.value }); }} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}>{BOTTOM_SIZES.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>
+            키 (cm)
+            <input
+              type="number"
+              value={height}
+              onChange={(e) => updateSpec({ height: Number(e.target.value) || 0 })}
+              style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box' }}
+            />
+          </label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>
+            체중 (kg)
+            <input
+              type="number"
+              value={weight}
+              onChange={(e) => updateSpec({ weight: Number(e.target.value) || 0 })}
+              style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box' }}
+            />
+          </label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>
+            고민 품목
+            <select
+              value={category}
+              onChange={(e) => updateSpec({ category: e.target.value })}
+              style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}
+            >
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>
+            상의 기준
+            <select
+              value={topPref}
+              onChange={(e) => updateSpec({ topSizePref: e.target.value })}
+              style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}
+            >
+              {TOP_SIZES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+          <label style={{ fontSize: 12, fontWeight: 700 }}>
+            하의 기준
+            <select
+              value={bottomPref}
+              onChange={(e) => updateSpec({ bottomSizePref: e.target.value })}
+              style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}
+            >
+              {BOTTOM_SIZES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
         </div>
 
         <div style={{ marginBottom: 14 }}>
@@ -132,7 +206,25 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {BODY_PARTS.map((p) => {
               const active = parts.includes(p.id);
-              return <button key={p.id} type="button" onClick={() => togglePart(p.id)} style={{ padding: '6px 11px', borderRadius: 999, border: '1px solid #111827', background: active ? '#111827' : '#fff', color: active ? '#fff' : '#111827', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{p.label}</button>;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => togglePart(p.id)}
+                  style={{
+                    padding: '6px 11px',
+                    borderRadius: 999,
+                    border: '1px solid #111827',
+                    background: active ? '#111827' : '#fff',
+                    color: active ? '#fff' : '#111827',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
             })}
           </div>
         </div>
@@ -142,7 +234,25 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 6 }}>
             {FIT_STYLES.map((f) => {
               const active = fitStyle === f.id;
-              return <button key={f.id} type="button" onClick={() => { setFitStyle(f.id); onSyncSpec?.({ fitPreference: f.id }); }} style={{ padding: '8px 10px', borderRadius: 8, border: active ? '1.5px solid #111827' : '1px solid #cbd5e1', background: active ? '#f3f4f6' : '#fff', fontSize: 12, fontWeight: active ? 800 : 500, textAlign: 'left', cursor: 'pointer' }}>{f.label}</button>;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => updateSpec({ fitPreference: f.id })}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 8,
+                    border: active ? '1.5px solid #111827' : '1px solid #cbd5e1',
+                    background: active ? '#f3f4f6' : '#fff',
+                    fontSize: 12,
+                    fontWeight: active ? 800 : 500,
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {f.label}
+                </button>
+              );
             })}
           </div>
         </div>
@@ -156,18 +266,52 @@ export default function BodyFitReportModal({ isOpen, onClose, initialSpec, onSyn
             </tr>
           </thead>
           <tbody>
-            <tr style={{ borderBottom: '1px solid #e2e8f0' }}><td style={{ padding: 10, fontWeight: 700 }}>체형 판정</td><td style={{ padding: 10 }}>{report.h}cm / {report.w}kg (BMI {report.bmi})</td><td style={{ padding: 10 }}>{report.bodyType}</td></tr>
-            <tr style={{ borderBottom: '1px solid #e2e8f0' }}><td style={{ padding: 10, fontWeight: 700 }}>상체 압박 & 상의</td><td style={{ padding: 10 }}>{report.upper ? '주의 체크' : '보통'}</td><td style={{ padding: 10 }}>{report.topGuide}</td></tr>
-            <tr style={{ borderBottom: '1px solid #e2e8f0' }}><td style={{ padding: 10, fontWeight: 700 }}>하체 압박 & 하의</td><td style={{ padding: 10 }}>{report.lower ? '주의 체크' : '보통'}</td><td style={{ padding: 10 }}>{report.bottomGuide}</td></tr>
-            <tr><td style={{ padding: 10, fontWeight: 700 }}>집중 품목</td><td style={{ padding: 10 }}>{category}</td><td style={{ padding: 10 }}>{report.matched[0]?.title || report.matched[0]?.name || '내 스펙 기준 실전 핏 비교'}</td></tr>
+            <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+              <td style={{ padding: 10, fontWeight: 700 }}>체형 판정</td>
+              <td style={{ padding: 10 }}>{report.h}cm / {report.w}kg (BMI {report.bmi})</td>
+              <td style={{ padding: 10 }}>{report.bodyType}</td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+              <td style={{ padding: 10, fontWeight: 700 }}>상체 압박 & 상의</td>
+              <td style={{ padding: 10 }}>{report.upper ? '주의 체크' : '보통'}</td>
+              <td style={{ padding: 10 }}>{report.topGuide}</td>
+            </tr>
+            <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+              <td style={{ padding: 10, fontWeight: 700 }}>하체 압박 & 하의</td>
+              <td style={{ padding: 10 }}>{report.lower ? '주의 체크' : '보통'}</td>
+              <td style={{ padding: 10 }}>{report.bottomGuide}</td>
+            </tr>
+            <tr>
+              <td style={{ padding: 10, fontWeight: 700 }}>집중 품목</td>
+              <td style={{ padding: 10 }}>{category}</td>
+              <td style={{ padding: 10 }}>{report.matched[0]?.title || report.matched[0]?.name || '내 스펙 기준 실전 핏 비교'}</td>
+            </tr>
           </tbody>
         </table>
 
-        <input type="text" placeholder="추가 질문/메모 (선택)" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: '100%', padding: 9, border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, marginBottom: 14, boxSizing: 'border-box' }} />
+        <input
+          type="text"
+          placeholder="추가 질문/메모 (선택)"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          style={{ width: '100%', padding: 9, border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, marginBottom: 14, boxSizing: 'border-box' }}
+        />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-          <button type="button" onClick={copyReport} style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#111827', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{copied ? '복사 완료!' : '분석 결과표 텍스트 복사'}</button>
-          <button type="button" onClick={onClose} style={{ padding: '10px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>닫기</button>
+          <button
+            type="button"
+            onClick={copyReport}
+            style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#111827', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            {copied ? '복사 완료!' : '분석 결과표 텍스트 복사'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ padding: '10px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            닫기
+          </button>
         </div>
       </div>
     </div>
