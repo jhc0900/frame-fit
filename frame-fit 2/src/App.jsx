@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import config from './data/config.json';
-import reviews from './data/reviews.json';
-import BodyFitReportModal, { BODY_PARTS, BOTTOM_SIZES, CATEGORIES, FIT_STYLES, TOP_SIZES, WORKOUT_TYPES, buildFitAnalysis } from './components/BodyFitReportModal';
+import BodyFitReportModal, { BODY_PARTS, BOTTOM_SIZES, FIT_STYLES, TOP_SIZES, WORKOUT_TYPES, buildFitAnalysis } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_athlete_state_v1';
+const STORAGE_KEY = 'frame_fit_guide_only_v1';
 const DEFAULT_STATE = {
   height: 175,
   weight: 92,
-  workoutType: '웨이트·벌크업',
+  workoutType: '웨이트트레이닝',
   frameTypes: ['shoulder', 'back', 'thigh'],
   fitPreference: 'semiover',
-  category: '전체 옷',
   topSizePref: '자동 계산',
   bottomSizePref: '자동 계산',
 };
@@ -20,15 +18,16 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
     const p = JSON.parse(raw);
+    const normalizedWorkout =
+      p.workoutType === '린·피지크' || p.workoutType === '웨이트·벌크업' ? '웨이트트레이닝' : p.workoutType || DEFAULT_STATE.workoutType;
     return {
       ...DEFAULT_STATE,
       ...p,
       height: Number(p.height) || DEFAULT_STATE.height,
       weight: Number(p.weight) || DEFAULT_STATE.weight,
-      workoutType: p.workoutType || DEFAULT_STATE.workoutType,
+      workoutType: normalizedWorkout,
       frameTypes: Array.isArray(p.frameTypes) ? p.frameTypes : DEFAULT_STATE.frameTypes,
       fitPreference: p.fitPreference || DEFAULT_STATE.fitPreference,
-      category: p.category || DEFAULT_STATE.category,
       topSizePref: p.topSizePref || DEFAULT_STATE.topSizePref,
       bottomSizePref: p.bottomSizePref || DEFAULT_STATE.bottomSizePref,
     };
@@ -84,44 +83,8 @@ function SpecSlider({ label, unit, min, max, value, onChange }) {
   );
 }
 
-function ReviewCard({ item }) {
-  const [open, setOpen] = useState(false);
-  const ok = (item?.result || item?.status) === 'success';
-  const tips = item?.tips && typeof item.tips === 'object' ? Object.entries(item.tips) : [];
-
-  return (
-    <article className="overflow-hidden rounded-xl border border-line bg-white">
-      <div className="p-5">
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-sub">{[item?.category, item?.spec].filter(Boolean).join(' · ') || '운동인 기록'}</span>
-          <span className={`rounded-full px-2.5 py-0.5 font-semibold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-            {ok ? '추천' : '주의'}
-          </span>
-        </div>
-        <h3 className="text-base font-bold text-ink">{item?.title || item?.name || '체형 실전 핏 기록'}</h3>
-        {item?.summary && <p className="mt-1.5 text-sm text-sub">{item.summary}</p>}
-        <button type="button" onClick={() => setOpen((p) => !p)} className="mt-4 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink hover:bg-gray-100">
-          {open ? '체크포인트 닫기' : '체크포인트 보기'}
-        </button>
-      </div>
-      <div className={`grid transition-all duration-300 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className="overflow-hidden">
-          {tips.length > 0 ? (
-            <dl className="space-y-2 border-t border-line bg-paper p-4 text-sm">
-              {tips.map(([k, v]) => <div key={k}><dt className="font-bold text-ink">{k}</dt><dd className="text-sub">{String(v)}</dd></div>)}
-            </dl>
-          ) : (
-            <div className="border-t border-line bg-paper p-4 text-xs text-sub">{item?.note || item?.comment || '분석표에서 내 스펙과 비교해 보세요.'}</div>
-          )}
-        </div>
-      </div>
-    </article>
-  );
-}
-
 export default function App() {
   const [me, setMe] = useState(loadState);
-  const [status, setStatus] = useState('all');
   const [modal, setModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -143,24 +106,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const list = useMemo(() => (Array.isArray(reviews) ? reviews : []), []);
-  const filtered = useMemo(
-    () => list.filter((r) => {
-      const cOk = me.category === '전체 옷' || String(r?.category || '').includes(me.category) || String(r?.category || '').includes(me.category.split('·')[0]);
-      const sOk = status === 'all' || (r?.result || r?.status || 'success') === status;
-      return cOk && sOk;
-    }),
-    [list, me.category, status]
-  );
-
-  const formula = useMemo(() => buildFitAnalysis(me, list), [me, list]);
+  const formula = useMemo(() => buildFitAnalysis(me), [me]);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="mx-auto flex max-w-4xl items-start justify-between gap-4 px-4 pt-8 pb-6">
         <div>
           <h1 className="text-3xl font-black tracking-tight">{config?.brandName || 'FRAME FIT'}</h1>
-          <p className="mt-1 text-sm text-sub">모든 운동인을 위한 체형·종목별 실전 사이즈 & 핏 아카이브</p>
+          <p className="mt-1 text-sm text-sub">운동인을 위한 체형·종목별 사이즈 & 핏 가이드</p>
         </div>
         <button type="button" onClick={() => setModal(true)} className="shrink-0 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50">기준 스펙</button>
       </header>
@@ -212,10 +165,10 @@ export default function App() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">2. 상·하의 사이즈 가이드</h2>
-              <p className="mt-0.5 text-xs text-sub">상의와 하의를 분리해 보여줍니다. 직접 기준선을 지정할 수도 있어요.</p>
+              <p className="mt-0.5 text-xs text-sub">키·체중·체형·핏을 반영해 상의와 하의 기준을 분리해 보여줍니다.</p>
             </div>
             <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90">
-              분석표 열기
+              인바디 스타일 분석표 열기
             </button>
           </div>
 
@@ -243,35 +196,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">3. 옷 종류별 실전 기록</h2>
-            <span className="text-xs font-semibold text-sub">볼 옷 종류 선택</span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((t) => (
-              <button key={t} type="button" onClick={() => setField('category', t)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${me.category === t ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>
-                {t}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-white p-1.5 text-xs font-semibold">
-            {[{ id: 'all', label: '전체' }, { id: 'success', label: '추천만' }, { id: 'fail', label: '주의만' }].map((st) => (
-              <button key={st.id} type="button" onClick={() => setStatus(st.id)} className={`rounded-lg py-2 transition ${status === st.id ? 'bg-ink text-white' : 'text-sub hover:text-ink'}`}>
-                {st.label}
-              </button>
-            ))}
-          </div>
-
-          {filtered.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{filtered.map((r, i) => <ReviewCard key={r?.id || i} item={r} />)}</div>
-          ) : (
-            <div className="rounded-xl border border-line bg-white p-8 text-center text-sm text-sub">아직 등록된 기록이 없습니다. 분석표에서 내 체형 결과를 바로 복사해 보세요.</div>
-          )}
-        </section>
       </main>
 
       <footer className="mx-auto mt-10 max-w-4xl border-t border-line px-4 pt-6 pb-10">
@@ -293,7 +217,7 @@ export default function App() {
         </div>
       )}
 
-      <BodyFitReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} spec={me} onChangeSpec={updateSpec} reviews={list} />
+      <BodyFitReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} spec={me} onChangeSpec={updateSpec} />
     </div>
   );
 }
