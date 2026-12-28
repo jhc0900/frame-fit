@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { @apply bg-paper text-ink font-sans antialiased tabular-nums; word-break: keep-all; }
+button, a, input { @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink; }
+input[type=range] { accent-color: #111; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
