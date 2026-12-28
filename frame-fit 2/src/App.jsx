@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v8';
+const STORAGE_KEY = 'frame_fit_gender_guide_v9';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -42,6 +42,24 @@ const FIT_NOTES = [
     desc: '운동 동작과 일상 움직임에서 당김이 없는지, 기장이 뚝 떨어지는지 함께 체크합니다.',
   },
 ];
+
+function getStyleSummary(fitPreference, workoutType) {
+  const styleTip =
+    fitPreference === 'slim' || fitPreference === 'fitted'
+      ? '라인이 붙는 스타일일수록 팔·허벅지 가동 범위와 압박감을 먼저 보세요.'
+      : fitPreference === 'wide' || fitPreference === 'relaxed'
+      ? '여유 있는 핏은 통이 넓어지는 대신 총장·기장이 길어져 비율이 처지지 않는지 보세요.'
+      : '세미여유 핏은 어깨·허벅지 조임은 줄이면서 상·하의 기장 밸런스를 맞추는 게 핵심입니다.';
+
+  const workoutTip =
+    workoutType === '웨이트트레이닝'
+      ? '프레스·로우·스쿼트 동작 시 어깨/암홀과 허벅지·밑위 당김이 없는지 확인하세요.'
+      : workoutType === '러닝·유산소'
+      ? '반복 보폭 움직임에서 허벅지 쓸림과 허리/밑위 말림이 없는지 우선 보세요.'
+      : '일상과 운동 동작을 오갈 때 걸리거나 조이는 부위가 없는지 체크하세요.';
+
+  return `${styleTip} (${workoutTip})`;
+}
 
 function loadState() {
   try {
@@ -199,6 +217,11 @@ export default function App() {
     return rawList.filter((item) => isExternalAffiliateUrl(item.url));
   }, [primaryRec]);
 
+  const styleSummary = useMemo(
+    () => getStyleSummary(me.fitPreference, me.workoutType),
+    [me.fitPreference, me.workoutType]
+  );
+
   const handleQuickShare = async () => {
     const shareBody = [
       formula.text,
@@ -347,6 +370,11 @@ export default function App() {
                   </div>
                   <div className="mt-2 text-base font-extrabold text-ink">{formula.bottomSize}</div>
                   <p className="mt-1 text-xs text-sub">{formula.lowerLevel} · {formula.lowerTip}</p>
+                </div>
+
+                <div className="rounded-xl border border-line bg-paper px-4 py-3 text-xs leading-relaxed text-sub">
+                  <span className="font-bold text-ink">핏 & 종목 체크 포인트: </span>
+                  {styleSummary}
                 </div>
               </div>
             </div>
