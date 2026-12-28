@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v7';
+const STORAGE_KEY = 'frame_fit_gender_guide_v8';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -116,11 +116,27 @@ function SpecSlider({ label, unit, min, max, value, onChange }) {
 function isExternalAffiliateUrl(url) {
   if (!url || typeof url !== 'string') return false;
   try {
-    const parsed = new URL(url);
-    return parsed.hostname !== 'frame-fit-livid.vercel.app' && parsed.hostname !== 'localhost';
+    const parsed = new URL(url.trim());
+    return (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      parsed.hostname !== 'frame-fit-livid.vercel.app' &&
+      parsed.hostname !== 'localhost'
+    );
   } catch {
     return false;
   }
+}
+
+function trackOutboundClick(recId, linkLabel, url) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      window.gtag('event', 'affiliate_click', {
+        rec_id: recId || 'unknown',
+        link_label: linkLabel || 'link',
+        link_url: url,
+      });
+    }
+  } catch {}
 }
 
 export default function App() {
@@ -173,7 +189,15 @@ export default function App() {
     return list[0];
   }, [formula.upper, formula.lower, me.gender, me.workoutType, me.fitPreference]);
 
-  const hasAffiliateLink = primaryRec && isExternalAffiliateUrl(primaryRec.url);
+  const activeAffiliateLinks = useMemo(() => {
+    if (!primaryRec) return [];
+    const rawList = Array.isArray(primaryRec.links) && primaryRec.links.length > 0
+      ? primaryRec.links
+      : primaryRec.url
+      ? [{ label: primaryRec.linkLabel || '추천 아이템 보기', sub: '', url: primaryRec.url }]
+      : [];
+    return rawList.filter((item) => isExternalAffiliateUrl(item.url));
+  }, [primaryRec]);
 
   const handleQuickShare = async () => {
     const shareBody = [
@@ -331,7 +355,7 @@ export default function App() {
               <div className="rounded-2xl border border-line bg-white p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold text-sub">{primaryRec.badge}</span>
-                  <span className="text-[11px] font-semibold text-sub">단일 핵심 슬롯</span>
+                  <span className="text-[11px] font-semibold text-sub">핵심 가이드 & 링크</span>
                 </div>
                 <h3 className="mt-1.5 text-base font-extrabold text-ink">{primaryRec.title}</h3>
                 <p className="mt-1 text-xs text-sub">{primaryRec.reason}</p>
@@ -352,18 +376,34 @@ export default function App() {
                     <p className="mt-1 text-sub">
                       {primaryRec.guide || '어깨·암홀 또는 허벅지·밑위 단면 여유와 동작 시 당김 여부를 먼저 확인하세요.'}
                     </p>
-                    {hasAffiliateLink ? (
-                      <a
-                        href={primaryRec.url}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        className="mt-3 inline-block rounded-lg border border-ink bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50"
-                      >
-                        {primaryRec.linkLabel || '추천 링크 열기'} →
-                      </a>
+
+                    {Array.isArray(primaryRec.checklist) && primaryRec.checklist.length > 0 && (
+                      <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5 text-[11px] text-ink">
+                        {primaryRec.checklist.map((c, idx) => (
+                          <li key={idx}>• {c}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {activeAffiliateLinks.length > 0 ? (
+                      <div className="mt-3 flex flex-col gap-2">
+                        {activeAffiliateLinks.map((lnk, i) => (
+                          <a
+                            key={i}
+                            href={lnk.url}
+                            target="_blank"
+                            rel="noopener noreferrer sponsored"
+                            onClick={() => trackOutboundClick(primaryRec.id, lnk.label, lnk.url)}
+                            className="flex items-center justify-between rounded-lg border border-ink bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50"
+                          >
+                            <span>{lnk.label}</span>
+                            <span className="text-[11px] font-normal text-sub">{lnk.sub || '외부 링크 →'}</span>
+                          </a>
+                        ))}
+                      </div>
                     ) : (
                       <p className="mt-2.5 text-[11px] font-semibold text-sub">
-                        제휴 링크 슬롯 준비 완료 · `src/data/recommendations.js`의 `url`에 제휴 링크를 넣으면 바로 노출됩니다.
+                        제휴 링크 슬롯 준비 완료 · `src/data/recommendations.js`의 `links` 항목 `url`에 외부 제휴 링크를 넣으면 바로 버튼으로 나타납니다.
                       </p>
                     )}
                   </div>
