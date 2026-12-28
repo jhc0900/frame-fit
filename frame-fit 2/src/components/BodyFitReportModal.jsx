@@ -8,6 +8,7 @@ export const GENDER_OPTIONS = [
 
 export const WORKOUT_TYPES = ['웨이트트레이닝', '러닝·유산소', '크로스핏·기능성', '맨몸·짐웨어'];
 
+const BODY_TYPE_OPTIONS = ["자동 판정", "밸런스형", "상체 프레임형", "하체 볼륨형", "상·하체 복합형", "3대 500 벌크형"];
 export const BODY_PARTS = [
   { id: 'shoulder', label: '어깨·가슴 발달' },
   { id: 'back', label: '등·광배 발달' },
@@ -308,7 +309,7 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
 
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 6 }}>체형 특징 ({parts.length}개 선택)</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>{BODY_TYPE_OPTIONS.map((t) => (<button key={t} type="button" onClick={() => setSelectedBodyType(t)} style={{ padding: "5px 10px", borderRadius: 999, border: "1px solid #0f172a", background: selectedBodyType === t ? "#0f172a" : "#ffffff", color: selectedBodyType === t ? "#ffffff" : "#0f172a", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{t}</button>))}</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {BODY_PARTS.map((p) => {
               const active = parts.includes(p.id);
               return <button key={p.id} type="button" onClick={() => togglePart(p.id)} style={{ padding: '6px 11px', borderRadius: 999, border: '1px solid #0f172a', background: active ? '#0f172a' : '#ffffff', color: active ? '#ffffff' : '#0f172a', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{p.label}</button>;
