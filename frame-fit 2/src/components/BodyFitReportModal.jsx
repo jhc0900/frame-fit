@@ -86,7 +86,8 @@ export function buildFitAnalysis(rawSpec) {
   if (topPref !== '자동 계산') {
     topBase = topPref;
   } else {
-    const rawTop = (w - 50) * 0.34 + (bmi - 20) * 0.7 + (fitStyle === 'relaxed' || fitStyle === 'wide' ? 4 : fitStyle === 'clean' ? -2 : 1) + 95;
+    const upperBonus = (parts.includes('shoulder') ? 2.2 : 0) + (parts.includes('back') ? 2.0 : 0) + (parts.includes('arm') ? 1.8 : 0) + (parts.includes('traps') ? 1.2 : 0);
+    const rawTop = (w - 50) * 0.36 + upperBonus + (fitStyle === 'relaxed' || fitStyle === 'wide' ? 3.5 : fitStyle === 'clean' ? -2 : 1) + 95;
     if (rawTop >= 114) topBase = '115 이상';
     else if (rawTop >= 108) topBase = '110';
     else if (rawTop >= 103) topBase = '105';
