@@ -351,7 +351,7 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
         </div>
 
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>내 핏 기준 맞춤 추천 (제휴/추천 슬롯)</div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>내 핏 기준 추천 아이템</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
             {report.recommendations.map((rec) => (
               <div key={rec.id} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: 10, padding: 11, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>

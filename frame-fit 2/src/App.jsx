@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import config from './data/config.json';
+import { pickRecommendations } from './data/recommendations';
 import BodyFitReportModal, {
   BODY_PARTS,
   FEMALE_BOTTOM_SIZES,
@@ -12,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v2';
+const STORAGE_KEY = 'frame_fit_gender_guide_v3';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -132,6 +133,19 @@ export default function App() {
   const topSizes = me.gender === 'female' ? FEMALE_TOP_SIZES : MALE_TOP_SIZES;
   const bottomSizes = me.gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
   const formula = useMemo(() => buildFitAnalysis(me), [me]);
+  const cards = useMemo(
+    () =>
+      Array.isArray(formula.recommendations) && formula.recommendations.length > 0
+        ? formula.recommendations
+        : pickRecommendations({
+            gender: me.gender,
+            workoutType: me.workoutType,
+            upper: formula.upper,
+            lower: formula.lower,
+            fitStyle: me.fitPreference,
+          }),
+    [formula, me.gender, me.workoutType, me.fitPreference]
+  );
 
   const handleQuickShare = async () => {
     try {
@@ -247,10 +261,10 @@ export default function App() {
           </div>
 
           <div className="mt-5 border-t border-line pt-4">
-            <div className="mb-2.5 text-xs font-bold text-sub">내 핏 기준 추천 가이드</div>
+            <div className="mb-2.5 text-xs font-bold text-sub">내 핏 기준 추천 아이템</div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {formula.recommendations.map((rec) => (
-                <div key={rec.id} className="flex flex-col justify-between rounded-xl border border-line bg-white p-4">
+              {cards.map((rec) => (
+                <div key={rec.id} className="flex flex-col justify-between rounded-xl border border-line bg-paper p-4">
                   <div>
                     <span className="text-[11px] font-bold text-sub">{rec.badge}</span>
                     <h3 className="mt-1 text-sm font-extrabold text-ink">{rec.title}</h3>
@@ -260,7 +274,7 @@ export default function App() {
                     href={rec.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-block rounded-lg border border-line bg-paper px-3 py-2 text-center text-xs font-bold text-ink hover:bg-gray-100"
+                    className="mt-3 inline-block rounded-lg border border-line bg-white px-3 py-2 text-center text-xs font-bold text-ink hover:bg-gray-50"
                   >
                     {rec.ctaLabel}
                   </a>
