@@ -153,18 +153,15 @@ export default function App() {
   const bottomSizes = me.gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
   const formula = useMemo(() => buildFitAnalysis(me), [me]);
   const primaryRec = useMemo(() => {
-    const list =
-      Array.isArray(formula.recommendations) && formula.recommendations.length > 0
-        ? formula.recommendations
-        : pickRecommendations({
-            gender: me.gender,
-            workoutType: me.workoutType,
-            upper: formula.upper,
-            lower: formula.lower,
-            fitStyle: me.fitPreference,
-          });
+    const list = pickRecommendations({
+      gender: me.gender,
+      workoutType: me.workoutType,
+      upper: formula.upper,
+      lower: formula.lower,
+      fitStyle: me.fitPreference,
+    });
     return list[0];
-  }, [formula, me.gender, me.workoutType, me.fitPreference]);
+  }, [formula.upper, formula.lower, me.gender, me.workoutType, me.fitPreference]);
 
   const handleQuickShare = async () => {
     try {
