@@ -225,6 +225,7 @@ export function buildFitAnalysis(rawSpec) {
 
 function ModalBody({ onClose, spec, onChangeSpec }) {
   const [note, setNote] = useState('');
+  const [selectedBodyType, setSelectedBodyType] = useState("자동 판정");
   const [copied, setCopied] = useState(false);
 
   const s = spec && typeof spec === 'object' ? spec : {};
