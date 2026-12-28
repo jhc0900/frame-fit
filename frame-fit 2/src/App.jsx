@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v3';
+const STORAGE_KEY = 'frame_fit_gender_guide_v4';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -24,6 +24,24 @@ const DEFAULT_STATE = {
   topSizePref: '자동 계산',
   bottomSizePref: '자동 계산',
 };
+
+const FIT_NOTES = [
+  {
+    code: '01 · UPPER',
+    title: '어깨선·암홀·소매통',
+    desc: '상체 프레임이 붙는 체형은 총장보다 어깨 드롭과 암홀 여유가 우선입니다.',
+  },
+  {
+    code: '02 · LOWER',
+    title: '허벅지·밑위·무릎 단면',
+    desc: '허리 인치만 맞추면 허벅지나 힙에서 걸릴 수 있으니 단면 여유를 먼저 봅니다.',
+  },
+  {
+    code: '03 · MOVEMENT',
+    title: '종목별 가동성 & 기장',
+    desc: '운동 동작과 일상 움직임에서 당김이 없는지, 기장이 뚝 떨어지는지 함께 체크합니다.',
+  },
+];
 
 function loadState() {
   try {
@@ -133,8 +151,8 @@ export default function App() {
   const topSizes = me.gender === 'female' ? FEMALE_TOP_SIZES : MALE_TOP_SIZES;
   const bottomSizes = me.gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
   const formula = useMemo(() => buildFitAnalysis(me), [me]);
-  const cards = useMemo(
-    () =>
+  const primaryRec = useMemo(() => {
+    const list =
       Array.isArray(formula.recommendations) && formula.recommendations.length > 0
         ? formula.recommendations
         : pickRecommendations({
@@ -143,9 +161,9 @@ export default function App() {
             upper: formula.upper,
             lower: formula.lower,
             fitStyle: me.fitPreference,
-          }),
-    [formula, me.gender, me.workoutType, me.fitPreference]
-  );
+          });
+    return list[0];
+  }, [formula, me.gender, me.workoutType, me.fitPreference]);
 
   const handleQuickShare = async () => {
     try {
@@ -157,135 +175,180 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <header className="mx-auto flex max-w-4xl items-start justify-between gap-4 px-4 pt-8 pb-6">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight">{config?.brandName || 'FRAME FIT'}</h1>
-          <p className="mt-1 text-sm text-sub">운동인을 위한 체형·종목별 사이즈 & 핏 가이드</p>
+      <header className="mx-auto max-w-5xl border-b border-line px-4 pt-8 pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-extrabold tracking-[0.14em] text-sub">ATHLETE FIT & SIZE ARCHIVE</div>
+            <h1 className="mt-1 text-3xl font-black tracking-tight">{config?.brandName || 'FRAME FIT'}</h1>
+            <p className="mt-1 text-sm text-sub">운동인 체형·종목별 사이즈 기준 및 핏 아카이브</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setModal(true)} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50">
+              기준 스펙
+            </button>
+            <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90">
+              분석표 열기
+            </button>
+          </div>
         </div>
-        <button type="button" onClick={() => setModal(true)} className="shrink-0 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50">기준 스펙</button>
+
+        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-white p-3.5 sm:grid-cols-4">
+          <div>
+            <div className="text-[11px] font-semibold text-sub">현재 프로필</div>
+            <div className="mt-0.5 text-sm font-extrabold">{formula.h}cm · {formula.w}kg</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold text-sub">체형 분류</div>
+            <div className="mt-0.5 text-sm font-extrabold">{formula.bodyType}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold text-sub">상체 판정</div>
+            <div className="mt-0.5 text-sm font-extrabold">{formula.upperLevel}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold text-sub">하체 판정</div>
+            <div className="mt-0.5 text-sm font-extrabold">{formula.lowerLevel}</div>
+          </div>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-8 px-4">
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">1. 내 기준과 체형 입력</h2>
-            <span className="text-xs font-semibold text-sub">{formula.genderLabel} · BMI {formula.bmi} · {formula.bodyType}</span>
-          </div>
-
-          <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <div className="mb-2 text-xs font-bold text-sub">사이즈 기준</div>
-              <div className="flex flex-wrap gap-2">
-                {GENDER_OPTIONS.map((g) => {
-                  const active = me.gender === g.id;
-                  return <button key={g.id} type="button" onClick={() => handleGenderChange(g.id)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{g.label}</button>;
-                })}
-              </div>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section className="rounded-2xl border border-line bg-white p-6 lg:col-span-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-extrabold">01 · 스펙 & 체형 입력</h2>
+              <span className="text-xs font-semibold text-sub">BMI {formula.bmi}</span>
             </div>
 
-            <div>
-              <div className="mb-2 text-xs font-bold text-sub">주력 운동 종목</div>
-              <div className="flex flex-wrap gap-2">
-                {WORKOUT_TYPES.map((wItem) => {
-                  const active = me.workoutType === wItem;
-                  return <button key={wItem} type="button" onClick={() => setField('workoutType', wItem)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{wItem}</button>;
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SpecSlider label="키" unit="cm" min={145} max={205} value={me.height} onChange={(v) => setField('height', v)} />
-            <SpecSlider label="체중" unit="kg" min={38} max={145} value={me.weight} onChange={(v) => setField('weight', v)} />
-          </div>
-
-          <div className="mb-5">
-            <div className="mb-2 text-xs font-bold text-sub">체형 특징 ({me.frameTypes.length}개 선택)</div>
-            <div className="flex flex-wrap gap-2">
-              {BODY_PARTS.map((opt) => {
-                const active = me.frameTypes.includes(opt.id);
-                return <button key={opt.id} type="button" onClick={() => toggleFrame(opt.id)} className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{opt.label}</button>;
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-2 text-xs font-bold text-sub">선호 핏 스타일</div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {FIT_STYLES.map((opt) => {
-                const active = me.fitPreference === opt.id;
-                return <button key={opt.id} type="button" onClick={() => setField('fitPreference', opt.id)} className={`rounded-lg border px-3.5 py-2 text-left text-xs font-semibold transition ${active ? 'border-ink bg-paper text-ink ring-1 ring-ink' : 'border-line bg-white text-sub hover:bg-gray-50'}`}>{opt.label}</button>;
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold">2. 상·하의 사이즈 가이드</h2>
-              <p className="mt-0.5 text-xs text-sub">{formula.genderLabel} 기준으로 상의와 하의를 분리해 보여줍니다.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={handleQuickShare} className="rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50">
-                {copiedQuick ? '공유용 복사됨!' : '결과 공유 복사'}
-              </button>
-              <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90">
-                인바디 스타일 분석표 열기
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-line bg-paper p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-sub">상의 · 아우터</span>
-                <select aria-label="상의 기준 선택" value={topSizes.includes(me.topSizePref) ? me.topSizePref : '자동 계산'} onChange={(e) => setField('topSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
-                  {topSizes.map((o) => <option key={o}>{o}</option>)}
-                </select>
-              </div>
-              <div className="mt-2 text-base font-extrabold text-ink">{formula.topSize}</div>
-              <p className="mt-1 text-xs text-sub">{formula.upperLevel} · {formula.upperTip}</p>
-            </div>
-
-            <div className="rounded-xl border border-line bg-paper p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-sub">하의 (인치 · 핏)</span>
-                <select aria-label="하의 기준 선택" value={bottomSizes.includes(me.bottomSizePref) ? me.bottomSizePref : '자동 계산'} onChange={(e) => setField('bottomSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
-                  {bottomSizes.map((o) => <option key={o}>{o}</option>)}
-                </select>
-              </div>
-              <div className="mt-2 text-base font-extrabold text-ink">{formula.bottomSize}</div>
-              <p className="mt-1 text-xs text-sub">{formula.lowerLevel} · {formula.lowerTip}</p>
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-line pt-4">
-            <div className="mb-2.5 text-xs font-bold text-sub">내 핏 기준 추천 아이템</div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {cards.map((rec) => (
-                <div key={rec.id} className="flex flex-col justify-between rounded-xl border border-line bg-paper p-4">
-                  <div>
-                    <span className="text-[11px] font-bold text-sub">{rec.badge}</span>
-                    <h3 className="mt-1 text-sm font-extrabold text-ink">{rec.title}</h3>
-                    <p className="mt-1 text-xs text-sub">{rec.reason}</p>
-                  </div>
-                  <a
-                    href={rec.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-block rounded-lg border border-line bg-white px-3 py-2 text-center text-xs font-bold text-ink hover:bg-gray-50"
-                  >
-                    {rec.ctaLabel}
-                  </a>
+            <div className="mb-5 space-y-3">
+              <div>
+                <div className="mb-1.5 text-xs font-bold text-sub">사이즈 기준</div>
+                <div className="flex flex-wrap gap-2">
+                  {GENDER_OPTIONS.map((g) => {
+                    const active = me.gender === g.id;
+                    return <button key={g.id} type="button" onClick={() => handleGenderChange(g.id)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{g.label}</button>;
+                  })}
                 </div>
-              ))}
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-xs font-bold text-sub">주력 운동 종목</div>
+                <div className="flex flex-wrap gap-2">
+                  {WORKOUT_TYPES.map((wItem) => {
+                    const active = me.workoutType === wItem;
+                    return <button key={wItem} type="button" onClick={() => setField('workoutType', wItem)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{wItem}</button>;
+                  })}
+                </div>
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <SpecSlider label="키" unit="cm" min={145} max={205} value={me.height} onChange={(v) => setField('height', v)} />
+              <SpecSlider label="체중" unit="kg" min={38} max={145} value={me.weight} onChange={(v) => setField('weight', v)} />
+            </div>
+
+            <div className="mb-5">
+              <div className="mb-2 text-xs font-bold text-sub">체형 특징 ({me.frameTypes.length}개 선택)</div>
+              <div className="flex flex-wrap gap-2">
+                {BODY_PARTS.map((opt) => {
+                  const active = me.frameTypes.includes(opt.id);
+                  return <button key={opt.id} type="button" onClick={() => toggleFrame(opt.id)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{opt.label}</button>;
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-xs font-bold text-sub">선호 핏 스타일</div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {FIT_STYLES.map((opt) => {
+                  const active = me.fitPreference === opt.id;
+                  return <button key={opt.id} type="button" onClick={() => setField('fitPreference', opt.id)} className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${active ? 'border-ink bg-paper text-ink ring-1 ring-ink' : 'border-line bg-white text-sub hover:bg-gray-50'}`}>{opt.label}</button>;
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4 lg:col-span-6">
+            <div className="rounded-2xl border border-line bg-white p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold">02 · 사이즈 & 핏 판정</h2>
+                  <p className="mt-0.5 text-xs text-sub">{formula.genderLabel} · {formula.workoutType} 기준</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={handleQuickShare} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink hover:bg-gray-50">
+                    {copiedQuick ? '공유용 복사됨!' : '공유 텍스트 복사'}
+                  </button>
+                  <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90">
+                    상세 분석표
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="rounded-xl border border-line bg-paper p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-sub">상의 · 아우터</span>
+                    <select aria-label="상의 기준 선택" value={topSizes.includes(me.topSizePref) ? me.topSizePref : '자동 계산'} onChange={(e) => setField('topSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
+                      {topSizes.map((o) => <option key={o}>{o}</option>)}
+                    </select>
+                  </div>
+                  <div className="mt-2 text-base font-extrabold text-ink">{formula.topSize}</div>
+                  <p className="mt-1 text-xs text-sub">{formula.upperLevel} · {formula.upperTip}</p>
+                </div>
+
+                <div className="rounded-xl border border-line bg-paper p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-sub">하의 (인치 · 핏)</span>
+                    <select aria-label="하의 기준 선택" value={bottomSizes.includes(me.bottomSizePref) ? me.bottomSizePref : '자동 계산'} onChange={(e) => setField('bottomSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
+                      {bottomSizes.map((o) => <option key={o}>{o}</option>)}
+                    </select>
+                  </div>
+                  <div className="mt-2 text-base font-extrabold text-ink">{formula.bottomSize}</div>
+                  <p className="mt-1 text-xs text-sub">{formula.lowerLevel} · {formula.lowerTip}</p>
+                </div>
+              </div>
+            </div>
+
+            {primaryRec && (
+              <div className="rounded-2xl border border-line bg-white p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-sub">{primaryRec.badge}</span>
+                  <span className="text-[11px] font-semibold text-sub">단일 핵심 슬롯</span>
+                </div>
+                <h3 className="mt-1.5 text-base font-extrabold text-ink">{primaryRec.title}</h3>
+                <p className="mt-1 text-xs text-sub">{primaryRec.reason}</p>
+                <a
+                  href={primaryRec.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3.5 inline-block rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                >
+                  {primaryRec.ctaLabel}
+                </a>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="rounded-2xl border border-line bg-white p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-extrabold">03 · 핏 판정 아카이브 노트</h2>
+            <span className="text-xs text-sub">실착 기준 체크포인트</span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {FIT_NOTES.map((item) => (
+              <div key={item.code} className="rounded-xl border border-line bg-paper p-4">
+                <div className="text-[11px] font-extrabold text-sub">{item.code}</div>
+                <div className="mt-1 text-sm font-extrabold text-ink">{item.title}</div>
+                <p className="mt-1 text-xs leading-relaxed text-sub">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto mt-10 max-w-4xl border-t border-line px-4 pt-6 pb-10">
+      <footer className="mx-auto mt-10 max-w-5xl border-t border-line px-4 pt-6 pb-10">
         <div className="flex justify-center">
           <button type="button" onClick={() => setReportOpen(true)} className="w-full rounded-xl bg-ink px-6 py-3.5 text-center text-sm font-bold text-white hover:opacity-90 sm:w-auto">
             내 체형·사이즈 분석표 만들기
