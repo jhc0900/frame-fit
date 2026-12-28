@@ -1,5 +1,10 @@
 import React, { useMemo, useState } from 'react';
 
+export const GENDER_OPTIONS = [
+  { id: 'male', label: '남성 기준' },
+  { id: 'female', label: '여성 기준' },
+];
+
 export const WORKOUT_TYPES = ['웨이트트레이닝', '러닝·유산소', '크로스핏·기능성', '맨몸·짐웨어'];
 
 export const BODY_PARTS = [
@@ -20,8 +25,11 @@ export const FIT_STYLES = [
   { id: 'wide', label: '와이드 핏 (하체·기장 여유)' },
 ];
 
-export const TOP_SIZES = ['자동 계산', '95', '100', '105', '110', '115 이상'];
-export const BOTTOM_SIZES = ['자동 계산', '28~29인치', '30~31인치', '32~33인치', '34~35인치', '36인치 이상'];
+export const MALE_TOP_SIZES = ['자동 계산', '95', '100', '105', '110', '115 이상'];
+export const FEMALE_TOP_SIZES = ['자동 계산', 'XS (80)', 'S (85)', 'M (90)', 'L (95)', 'XL 이상 (100+)'];
+
+export const MALE_BOTTOM_SIZES = ['자동 계산', '28~29인치', '30~31인치', '32~33인치', '34~35인치', '36인치 이상'];
+export const FEMALE_BOTTOM_SIZES = ['자동 계산', '24~25인치 (XS)', '26인치 (S)', '27~28인치 (M)', '29~30인치 (L)', '31인치 이상 (XL+)'];
 
 class ModalErrorBoundary extends React.Component {
   constructor(props) {
@@ -50,8 +58,9 @@ class ModalErrorBoundary extends React.Component {
 
 export function buildFitAnalysis(rawSpec) {
   const s = rawSpec && typeof rawSpec === 'object' ? rawSpec : {};
-  const h = Number(s.height) > 0 ? Number(s.height) : 175;
-  const w = Number(s.weight) > 0 ? Number(s.weight) : 92;
+  const gender = s.gender === 'female' ? 'female' : 'male';
+  const h = Number(s.height) > 0 ? Number(s.height) : gender === 'female' ? 163 : 175;
+  const w = Number(s.weight) > 0 ? Number(s.weight) : gender === 'female' ? 60 : 92;
   const workoutType = String(s.workoutType || '웨이트트레이닝');
   const parts = Array.isArray(s.frameTypes) ? s.frameTypes.map(String) : [];
   const fitStyle = String(s.fitPreference || 'semiover');
@@ -69,22 +78,38 @@ export function buildFitAnalysis(rawSpec) {
     (parts.includes('back') ? 25 : 0) +
     (parts.includes('traps') ? 20 : 0) +
     (parts.includes('arm') ? 27 : 0) +
-    (w >= 90 ? 12 : 0);
+    (w >= (gender === 'female' ? 62 : 90) ? 12 : 0);
   const lowerScore =
     (parts.includes('thigh') ? 45 : 0) +
     (parts.includes('hip') ? 35 : 0) +
-    (w >= 90 ? 15 : 0);
+    (w >= (gender === 'female' ? 62 : 90) ? 15 : 0);
 
   const upperLevel = upperScore >= 55 ? '상체 단면 주의' : upper || upperScore >= 25 ? '상체 여유 체크' : '표준 상체';
   const lowerLevel = lowerScore >= 55 ? '하체 통 주의' : lower || lowerScore >= 15 ? '하체 여유 체크' : '표준 하체';
   const bodyType =
     upper && lower ? '상·하체 복합형' : upper ? '상체 프레임형' : lower ? '하체 볼륨형' : '밸런스형';
   const fitLabel = FIT_STYLES.find((f) => f.id === fitStyle)?.label || fitStyle;
+  const genderLabel = gender === 'female' ? '여성 기준' : '남성 기준';
 
-  // 상의: 체중과 체형·핏에 반응하고, 키 변화에 따른 소매·기장 뉘앙스도 함께 반영
-  let topBase = '105';
+  let topBase = gender === 'female' ? 'M (90)' : '105';
   if (topPref !== '자동 계산') {
     topBase = topPref;
+  } else if (gender === 'female') {
+    const upperBonus =
+      (parts.includes('shoulder') ? 0.7 : 0) +
+      (parts.includes('back') ? 0.6 : 0) +
+      (parts.includes('arm') ? 0.5 : 0) +
+      (parts.includes('traps') ? 0.3 : 0);
+    const fitShift =
+      fitStyle === 'relaxed' || fitStyle === 'wide' ? 0.8 : fitStyle === 'clean' ? -0.4 : 0.2;
+    const heightShift = (h - 163) * 0.025;
+    const score = 1.8 + (w - 55) * 0.14 + upperBonus + fitShift + heightShift;
+
+    if (score >= 4.5) topBase = 'XL 이상 (100+)';
+    else if (score >= 3.4) topBase = 'L (95)';
+    else if (score >= 2.2) topBase = 'M (90)';
+    else if (score >= 1.1) topBase = 'S (85)';
+    else topBase = 'XS (80)';
   } else {
     const upperBonus =
       (parts.includes('shoulder') ? 2.4 : 0) +
@@ -105,14 +130,27 @@ export function buildFitAnalysis(rawSpec) {
 
   const topFitNote =
     fitStyle === 'clean' ? '어깨·가슴 정핏' : fitStyle === 'semiover' ? '단정 세미여유' : fitStyle === 'relaxed' ? '상체 넉넉핏' : '와이드 상체핏';
+  const refH = gender === 'female' ? 163 : 175;
   const topLenNote =
-    shortLen ? '짧은 기장' : longLimb || h >= 182 ? '소매·기장 여유' : h <= 168 ? '짧지 않은 기장' : '표준 기장';
+    shortLen ? '짧은 기장' : longLimb || h >= refH + 7 ? '소매·기장 여유' : h <= refH - 7 ? '기장 부담 적음' : '표준 기장';
   const topSize = `${topBase} · ${topFitNote} (${topLenNote})`;
 
-  // 하의: 체중이 늘면 인치가 올라가고, 키가 커져도 하의 인치가 반대로 줄어들지 않고 기장·여유가 함께 반영
-  let bottomBase = '32~33인치';
+  let bottomBase = gender === 'female' ? '27~28인치 (M)' : '32~33인치';
   if (bottomPref !== '자동 계산') {
     bottomBase = bottomPref;
+  } else if (gender === 'female') {
+    const weightStep = (w - 55) * 0.16;
+    const heightStep = (h - 163) * 0.03;
+    const lowerBonus = (parts.includes('thigh') ? 1.2 : 0) + (parts.includes('hip') ? 1.1 : 0);
+    const styleShift =
+      fitStyle === 'wide' ? 1.0 : fitStyle === 'relaxed' ? 0.5 : fitStyle === 'clean' ? -0.3 : 0.1;
+    const score = 26.5 + weightStep + heightStep + lowerBonus + styleShift;
+
+    if (score >= 31) bottomBase = '31인치 이상 (XL+)';
+    else if (score >= 28.8) bottomBase = '29~30인치 (L)';
+    else if (score >= 26.8) bottomBase = '27~28인치 (M)';
+    else if (score >= 25.3) bottomBase = '26인치 (S)';
+    else bottomBase = '24~25인치 (XS)';
   } else {
     const weightStep = (w - 75) * 0.14;
     const heightStep = (h - 175) * 0.04;
@@ -131,7 +169,7 @@ export function buildFitAnalysis(rawSpec) {
   const bottomFitNote =
     fitStyle === 'wide' ? '와이드 핏' : fitStyle === 'relaxed' ? '릴랙스 여유 핏' : fitStyle === 'semiover' ? '세미와이드 핏' : '스트레이트 정핏';
   const lenTag =
-    shortLen ? '짧은 기장' : longLimb || h >= 182 ? '롱기장 여유' : h <= 168 ? '기장 줄임 추천' : '기본 기장';
+    shortLen ? '짧은 기장' : longLimb || h >= refH + 7 ? '롱기장 여유' : h <= refH - 7 ? '기장 줄임 추천' : '기본 기장';
   const bottomSize = `${bottomBase} · ${bottomFitNote} (${lenTag})`;
 
   const upperTip = parts.includes('arm')
@@ -148,7 +186,7 @@ export function buildFitAnalysis(rawSpec) {
   const partNames = parts.map((id) => BODY_PARTS.find((p) => p.id === id)?.label).filter(Boolean);
   const text = [
     '[FRAME FIT 체형·사이즈 가이드]',
-    `- 종목: ${workoutType} | ${h}cm / ${w}kg (BMI ${bmi} · ${bodyType})`,
+    `- 기준: ${genderLabel} · ${workoutType} | ${h}cm / ${w}kg (BMI ${bmi} · ${bodyType})`,
     `- 상의 가이드: ${topSize} (${upperLevel})`,
     `- 하의 가이드: ${bottomSize} (${lowerLevel})`,
     `- 선호 핏: ${fitLabel}`,
@@ -156,7 +194,7 @@ export function buildFitAnalysis(rawSpec) {
     `- 체크 팁: ${upperTip} / ${lowerTip}`,
   ].join('\n');
 
-  return { h, w, bmi, workoutType, upper, lower, upperLevel, lowerLevel, bodyType, fitLabel, topSize, bottomSize, upperTip, lowerTip, text };
+  return { h, w, bmi, gender, genderLabel, workoutType, upper, lower, upperLevel, lowerLevel, bodyType, fitLabel, topSize, bottomSize, upperTip, lowerTip, text };
 }
 
 function ModalBody({ onClose, spec, onChangeSpec }) {
@@ -164,13 +202,16 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
   const [copied, setCopied] = useState(false);
 
   const s = spec && typeof spec === 'object' ? spec : {};
-  const height = Number(s.height) || 175;
-  const weight = Number(s.weight) || 92;
+  const gender = s.gender === 'female' ? 'female' : 'male';
+  const height = Number(s.height) || (gender === 'female' ? 163 : 175);
+  const weight = Number(s.weight) || (gender === 'female' ? 60 : 92);
   const workoutType = String(s.workoutType || '웨이트트레이닝');
   const parts = Array.isArray(s.frameTypes) ? s.frameTypes : [];
   const fitStyle = String(s.fitPreference || 'semiover');
-  const topPref = String(s.topSizePref || '자동 계산');
-  const bottomPref = String(s.bottomSizePref || '자동 계산');
+  const topSizes = gender === 'female' ? FEMALE_TOP_SIZES : MALE_TOP_SIZES;
+  const bottomSizes = gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
+  const topPref = topSizes.includes(s.topSizePref) ? s.topSizePref : '자동 계산';
+  const bottomPref = bottomSizes.includes(s.bottomSizePref) ? s.bottomSizePref : '자동 계산';
 
   const updateSpec = (patch) => {
     if (typeof onChangeSpec === 'function') onChangeSpec(patch);
@@ -181,9 +222,9 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
   };
 
   const report = useMemo(() => {
-    const base = buildFitAnalysis(s);
+    const base = buildFitAnalysis({ ...s, gender, height, weight, topSizePref: topPref, bottomSizePref: bottomPref });
     return { ...base, text: note.trim() ? `${base.text}\n- 메모: ${note.trim()}` : base.text };
-  }, [s, note]);
+  }, [s, gender, height, weight, topPref, bottomPref, note]);
 
   const copyReport = async () => {
     try {
@@ -204,16 +245,16 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 14, borderBottom: '2px solid #0f172a', marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#64748b' }}>FRAME FIT · FIT & SIZE SHEET</div>
-            <h2 style={{ margin: '3px 0 0', fontSize: 20, fontWeight: 900 }}>인바디 스타일 체형·사이즈표</h2>
+            <h2 style={{ margin: '3px 0 0', fontSize: 20, fontWeight: 900 }}>체형·사이즈표 ({report.genderLabel})</h2>
           </div>
           <button type="button" onClick={onClose} style={{ border: '1px solid #cbd5e1', borderRadius: 8, padding: '7px 13px', background: '#f8fafc', color: '#0f172a', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>닫기</button>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>종목 · 체형</div>
-            <div style={{ marginTop: 4, fontSize: 15, fontWeight: 900 }}>{report.workoutType}</div>
-            <div style={{ marginTop: 2, fontSize: 11, color: '#475569' }}>{report.h}cm · {report.w}kg · BMI {report.bmi}</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{report.genderLabel} · {report.workoutType}</div>
+            <div style={{ marginTop: 4, fontSize: 15, fontWeight: 900 }}>{report.h}cm · {report.w}kg</div>
+            <div style={{ marginTop: 2, fontSize: 11, color: '#475569' }}>BMI {report.bmi} · {report.bodyType}</div>
           </div>
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>상의 가이드</div>
@@ -227,12 +268,13 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>성별 기준<select value={gender} onChange={(e) => updateSpec({ gender: e.target.value, topSizePref: '자동 계산', bottomSizePref: '자동 계산' })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{GENDER_OPTIONS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>운동 종목<select value={workoutType} onChange={(e) => updateSpec({ workoutType: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{WORKOUT_TYPES.map((wItem) => <option key={wItem}>{wItem}</option>)}</select></label>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>키 (cm)<input type="number" value={height} onChange={(e) => updateSpec({ height: Number(e.target.value) || 0 })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box', fontWeight: 700 }} /></label>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>체중 (kg)<input type="number" value={weight} onChange={(e) => updateSpec({ weight: Number(e.target.value) || 0 })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box', fontWeight: 700 }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>상의 기준<select value={topPref} onChange={(e) => updateSpec({ topSizePref: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{TOP_SIZES.map((sz) => <option key={sz}>{sz}</option>)}</select></label>
-          <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>하의 기준<select value={bottomPref} onChange={(e) => updateSpec({ bottomSizePref: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{BOTTOM_SIZES.map((sz) => <option key={sz}>{sz}</option>)}</select></label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>상의 기준<select value={topPref} onChange={(e) => updateSpec({ topSizePref: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{topSizes.map((sz) => <option key={sz}>{sz}</option>)}</select></label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>하의 기준<select value={bottomPref} onChange={(e) => updateSpec({ bottomSizePref: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', fontWeight: 600 }}>{bottomSizes.map((sz) => <option key={sz}>{sz}</option>)}</select></label>
         </div>
 
         <div style={{ marginBottom: 14 }}>

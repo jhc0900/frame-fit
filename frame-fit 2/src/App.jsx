@@ -1,9 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import config from './data/config.json';
-import BodyFitReportModal, { BODY_PARTS, BOTTOM_SIZES, FIT_STYLES, TOP_SIZES, WORKOUT_TYPES, buildFitAnalysis } from './components/BodyFitReportModal';
+import BodyFitReportModal, {
+  BODY_PARTS,
+  FEMALE_BOTTOM_SIZES,
+  FEMALE_TOP_SIZES,
+  FIT_STYLES,
+  GENDER_OPTIONS,
+  MALE_BOTTOM_SIZES,
+  MALE_TOP_SIZES,
+  WORKOUT_TYPES,
+  buildFitAnalysis,
+} from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_guide_only_v1';
+const STORAGE_KEY = 'frame_fit_gender_guide_v1';
 const DEFAULT_STATE = {
+  gender: 'male',
   height: 175,
   weight: 92,
   workoutType: '웨이트트레이닝',
@@ -18,18 +29,18 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
     const p = JSON.parse(raw);
-    const normalizedWorkout =
-      p.workoutType === '린·피지크' || p.workoutType === '웨이트·벌크업' ? '웨이트트레이닝' : p.workoutType || DEFAULT_STATE.workoutType;
+    const gender = p.gender === 'female' ? 'female' : 'male';
     return {
       ...DEFAULT_STATE,
       ...p,
-      height: Number(p.height) || DEFAULT_STATE.height,
-      weight: Number(p.weight) || DEFAULT_STATE.weight,
-      workoutType: normalizedWorkout,
+      gender,
+      height: Number(p.height) || (gender === 'female' ? 163 : 175),
+      weight: Number(p.weight) || (gender === 'female' ? 60 : 92),
+      workoutType: p.workoutType || DEFAULT_STATE.workoutType,
       frameTypes: Array.isArray(p.frameTypes) ? p.frameTypes : DEFAULT_STATE.frameTypes,
       fitPreference: p.fitPreference || DEFAULT_STATE.fitPreference,
-      topSizePref: p.topSizePref || DEFAULT_STATE.topSizePref,
-      bottomSizePref: p.bottomSizePref || DEFAULT_STATE.bottomSizePref,
+      topSizePref: p.topSizePref || '자동 계산',
+      bottomSizePref: p.bottomSizePref || '자동 계산',
     };
   } catch {
     return DEFAULT_STATE;
@@ -96,6 +107,17 @@ export default function App() {
       frameTypes: prev.frameTypes.includes(id) ? prev.frameTypes.filter((x) => x !== id) : [...prev.frameTypes, id],
     }));
 
+  const handleGenderChange = (nextGender) => {
+    setMe((prev) => ({
+      ...prev,
+      gender: nextGender,
+      height: nextGender === 'female' && prev.height >= 173 ? 163 : nextGender === 'male' && prev.height <= 165 ? 175 : prev.height,
+      weight: nextGender === 'female' && prev.weight >= 80 ? 60 : nextGender === 'male' && prev.weight <= 65 ? 92 : prev.weight,
+      topSizePref: '자동 계산',
+      bottomSizePref: '자동 계산',
+    }));
+  };
+
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(me)); } catch {}
   }, [me]);
@@ -106,6 +128,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const topSizes = me.gender === 'female' ? FEMALE_TOP_SIZES : MALE_TOP_SIZES;
+  const bottomSizes = me.gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
   const formula = useMemo(() => buildFitAnalysis(me), [me]);
 
   return (
@@ -121,23 +145,35 @@ export default function App() {
       <main className="mx-auto max-w-4xl space-y-8 px-4">
         <section className="rounded-2xl border border-line bg-white p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">1. 내 운동 종목과 체형 입력</h2>
-            <span className="text-xs font-semibold text-sub">BMI {formula.bmi} · {formula.bodyType}</span>
+            <h2 className="text-lg font-bold">1. 내 기준과 체형 입력</h2>
+            <span className="text-xs font-semibold text-sub">{formula.genderLabel} · BMI {formula.bmi} · {formula.bodyType}</span>
           </div>
 
-          <div className="mb-5">
-            <div className="mb-2 text-xs font-bold text-sub">주력 운동 종목</div>
-            <div className="flex flex-wrap gap-2">
-              {WORKOUT_TYPES.map((wItem) => {
-                const active = me.workoutType === wItem;
-                return <button key={wItem} type="button" onClick={() => setField('workoutType', wItem)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{wItem}</button>;
-              })}
+          <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <div className="mb-2 text-xs font-bold text-sub">사이즈 기준</div>
+              <div className="flex flex-wrap gap-2">
+                {GENDER_OPTIONS.map((g) => {
+                  const active = me.gender === g.id;
+                  return <button key={g.id} type="button" onClick={() => handleGenderChange(g.id)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{g.label}</button>;
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-xs font-bold text-sub">주력 운동 종목</div>
+              <div className="flex flex-wrap gap-2">
+                {WORKOUT_TYPES.map((wItem) => {
+                  const active = me.workoutType === wItem;
+                  return <button key={wItem} type="button" onClick={() => setField('workoutType', wItem)} className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-gray-50'}`}>{wItem}</button>;
+                })}
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SpecSlider label="키" unit="cm" min={150} max={205} value={me.height} onChange={(v) => setField('height', v)} />
-            <SpecSlider label="체중" unit="kg" min={45} max={145} value={me.weight} onChange={(v) => setField('weight', v)} />
+            <SpecSlider label="키" unit="cm" min={145} max={205} value={me.height} onChange={(v) => setField('height', v)} />
+            <SpecSlider label="체중" unit="kg" min={38} max={145} value={me.weight} onChange={(v) => setField('weight', v)} />
           </div>
 
           <div className="mb-5">
@@ -165,7 +201,7 @@ export default function App() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">2. 상·하의 사이즈 가이드</h2>
-              <p className="mt-0.5 text-xs text-sub">키·체중·체형·핏을 반영해 상의와 하의 기준을 분리해 보여줍니다.</p>
+              <p className="mt-0.5 text-xs text-sub">{formula.genderLabel} 기준으로 상의와 하의를 분리해 보여줍니다.</p>
             </div>
             <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90">
               인바디 스타일 분석표 열기
@@ -176,8 +212,8 @@ export default function App() {
             <div className="rounded-xl border border-line bg-paper p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-sub">상의 · 아우터</span>
-                <select aria-label="상의 기준 선택" value={me.topSizePref} onChange={(e) => setField('topSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
-                  {TOP_SIZES.map((o) => <option key={o}>{o}</option>)}
+                <select aria-label="상의 기준 선택" value={topSizes.includes(me.topSizePref) ? me.topSizePref : '자동 계산'} onChange={(e) => setField('topSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
+                  {topSizes.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </div>
               <div className="mt-2 text-base font-extrabold text-ink">{formula.topSize}</div>
@@ -187,8 +223,8 @@ export default function App() {
             <div className="rounded-xl border border-line bg-paper p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-sub">하의 (인치 · 핏)</span>
-                <select aria-label="하의 기준 선택" value={me.bottomSizePref} onChange={(e) => setField('bottomSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
-                  {BOTTOM_SIZES.map((o) => <option key={o}>{o}</option>)}
+                <select aria-label="하의 기준 선택" value={bottomSizes.includes(me.bottomSizePref) ? me.bottomSizePref : '자동 계산'} onChange={(e) => setField('bottomSizePref', e.target.value)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink">
+                  {bottomSizes.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </div>
               <div className="mt-2 text-base font-extrabold text-ink">{formula.bottomSize}</div>
