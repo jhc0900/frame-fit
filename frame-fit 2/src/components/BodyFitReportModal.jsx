@@ -356,6 +356,32 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
       <div style={{ padding: "8px 10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "12px", fontWeight: 600, color: "#0f172a", marginBottom: "10px" }}>
         {bodySummary}
       </div>
+      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
+        {[
+          { id: "all", label: "전체 보기" },
+          { id: "body", label: "1. 체형·부위" },
+          { id: "guide", label: "2. 사이즈·팁" },
+          { id: "share", label: "3. 복사·공유" },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setReportTab(t.id)}
+            style={{
+              padding: "6px 10px",
+              fontSize: "12px",
+              fontWeight: 700,
+              borderRadius: "8px",
+              border: "1px solid #0f172a",
+              cursor: "pointer",
+              background: reportTab === t.id ? "#0f172a" : "#ffffff",
+              color: reportTab === t.id ? "#ffffff" : "#0f172a",
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
       {BODY_PARTS.map((p) => {
               const active = parts.includes(p.id);
               return <button key={p.id} type="button" onClick={() => togglePart(p.id)} style={{ padding: '6px 11px', borderRadius: 999, border: '1px solid #0f172a', background: active ? '#0f172a' : '#ffffff', color: active ? '#ffffff' : '#0f172a', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{p.label}</button>;
