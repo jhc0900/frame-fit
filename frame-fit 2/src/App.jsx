@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v6';
+const STORAGE_KEY = 'frame_fit_gender_guide_v7';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -113,6 +113,16 @@ function SpecSlider({ label, unit, min, max, value, onChange }) {
   );
 }
 
+function isExternalAffiliateUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname !== 'frame-fit-livid.vercel.app' && parsed.hostname !== 'localhost';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [me, setMe] = useState(loadState);
   const [modal, setModal] = useState(false);
@@ -163,9 +173,18 @@ export default function App() {
     return list[0];
   }, [formula.upper, formula.lower, me.gender, me.workoutType, me.fitPreference]);
 
+  const hasAffiliateLink = primaryRec && isExternalAffiliateUrl(primaryRec.url);
+
   const handleQuickShare = async () => {
+    const shareBody = [
+      formula.text,
+      primaryRec ? `추천 기준: ${primaryRec.title} (${primaryRec.reason})` : '',
+      'https://frame-fit-livid.vercel.app/',
+    ]
+      .filter(Boolean)
+      .join('\n');
     try {
-      await navigator.clipboard.writeText(formula.text);
+      await navigator.clipboard.writeText(shareBody);
       setCopiedQuick(true);
       setTimeout(() => setCopiedQuick(false), 2000);
     } catch {}
@@ -333,6 +352,20 @@ export default function App() {
                     <p className="mt-1 text-sub">
                       {primaryRec.guide || '어깨·암홀 또는 허벅지·밑위 단면 여유와 동작 시 당김 여부를 먼저 확인하세요.'}
                     </p>
+                    {hasAffiliateLink ? (
+                      <a
+                        href={primaryRec.url}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        className="mt-3 inline-block rounded-lg border border-ink bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50"
+                      >
+                        {primaryRec.linkLabel || '추천 링크 열기'} →
+                      </a>
+                    ) : (
+                      <p className="mt-2.5 text-[11px] font-semibold text-sub">
+                        제휴 링크 슬롯 준비 완료 · `src/data/recommendations.js`의 `url`에 제휴 링크를 넣으면 바로 노출됩니다.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
