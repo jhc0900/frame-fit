@@ -102,6 +102,14 @@ export function buildFitAnalysis(rawSpec) {
     upper && lower ? '상·하체 복합형' : upper ? '상체 프레임형' : lower ? '하체 볼륨형' : '밸런스형';
   const fitLabel = FIT_STYLES.find((f) => f.id === fitStyle)?.label || fitStyle;
   const bodyType = selectedBodyType === "auto" ? autoBodyType : selectedBodyType;
+  const BODY_TYPE_SUMMARY = {
+  "밸런스형": "상·하체 비율 기준 · 기본 여유치 체크",
+  "상체 프레임형": "어깨·암홀·가슴 단면 우선 · 허리/총장 과대 주의",
+  "하체 볼륨형": "허벅지 단면·밑위 우선 · 허리 인치만 보지 말 것",
+  "상·하체 복합형": "어깨/암홀 + 허벅지/밑위 동시 체크",
+  "3대 500 벌크형": "전체 볼륨·헤비 원단/통 여유 우선 · 사이즈업 기장 주의",
+};
+const bodySummary = BODY_TYPE_SUMMARY[bodyType] || BODY_TYPE_SUMMARY["밸런스형"];
   const genderLabel = gender === 'female' ? '여성 기준' : '남성 기준';
 
   let topBase = gender === 'female' ? 'M (90)' : '105';
@@ -185,17 +193,22 @@ export function buildFitAnalysis(rawSpec) {
     shortLen ? '짧은 기장' : longLimb || h >= refH + 7 ? '롱기장 여유' : h <= refH - 7 ? '기장 줄임 추천' : '기본 기장';
   const bottomSize = `${bottomBase} · ${bottomFitNote} (${lenTag})`;
 
-  const upperTip = parts.includes('arm')
-    ? '소매통과 암홀 끼임부터 확인하세요.'
-    : parts.includes('traps')
-      ? '승모근·목둘레가 당기지 않는 넥라인을 보세요.'
-      : '어깨선과 가슴 단면 여유를 먼저 체크하세요.';
-  const lowerTip = parts.includes('thigh')
-    ? '허리보다 허벅지·밑위 단면 기준으로 보세요.'
-    : parts.includes('hip')
-      ? '골반·힙 라인이 끼지 않는 단면을 선택하세요.'
-      : '허벅지·무릎 통이 과하게 조이지 않는지 보세요.';
-
+  const BODY_TYPE_UPPER_TIP = {
+  "상체 프레임형": "어깨 단면·암홀 깊이를 먼저 보고 총장은 별도로 체크하세요.",
+  "3대 500 벌크형": "가슴·등·암홀 압박을 피하되 사이즈업 시 기장이 길어지지 않는지 보세요.",
+  "상·하체 복합형": "어깨·암홀 여유와 허리·총장 밸런스를 함께 확인하세요.",
+  "하체 볼륨형": "상의는 정핏·여유 중심으로 잡고 하의 단면을 우선 보세요.",
+  "밸런스형": "어깨선과 가슴 단면 여유를 먼저 체크하세요.",
+};
+const BODY_TYPE_LOWER_TIP = {
+  "하체 볼륨형": "허리 인치보다 허벅지 단면·밑위 길이를 우선으로 보세요.",
+  "3대 500 벌크형": "허벅지·엉덩이·밑위 끼임 없이 통 여유가 남는지 확인하세요.",
+  "상·하체 복합형": "허벅지·밑위 여유와 기장 비율을 함께 체크하세요.",
+  "상체 프레임형": "허벅지·무릎 통이 과하게 조이지 않는지 보세요.",
+  "밸런스형": "허벅지·무릎 통이 과하게 조이지 않는지 보세요.",
+};
+const upperTip = BODY_TYPE_UPPER_TIP[bodyType] || BODY_TYPE_UPPER_TIP["밸런스형"];
+const lowerTip = BODY_TYPE_LOWER_TIP[bodyType] || BODY_TYPE_LOWER_TIP["밸런스형"];
   const partNames = parts.map((id) => BODY_PARTS.find((p) => p.id === id)?.label).filter(Boolean);
   const text = [
     '[FRAME FIT 체형·사이즈 가이드]',
@@ -339,6 +352,9 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
             {opt.label}
           </button>
         ))}
+      </div>
+      <div style={{ padding: "8px 10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "12px", fontWeight: 600, color: "#0f172a", marginBottom: "10px" }}>
+        {bodySummary}
       </div>
       {BODY_PARTS.map((p) => {
               const active = parts.includes(p.id);
