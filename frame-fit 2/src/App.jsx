@@ -13,7 +13,8 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v9';
+const STORAGE_KEY = 'frame_fit_gender_guide_v10';
+const SITE_URL = 'https://frame-fit-livid.vercel.app/';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -162,6 +163,7 @@ export default function App() {
   const [modal, setModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedQuick, setCopiedQuick] = useState(false);
+  const [copiedReelsLink, setCopiedReelsLink] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const updateSpec = (patch) => setMe((prev) => ({ ...prev, ...patch }));
@@ -226,7 +228,7 @@ export default function App() {
     const shareBody = [
       formula.text,
       primaryRec ? `추천 기준: ${primaryRec.title} (${primaryRec.reason})` : '',
-      'https://frame-fit-livid.vercel.app/',
+      SITE_URL,
     ]
       .filter(Boolean)
       .join('\n');
@@ -234,6 +236,18 @@ export default function App() {
       await navigator.clipboard.writeText(shareBody);
       setCopiedQuick(true);
       setTimeout(() => setCopiedQuick(false), 2000);
+    } catch {}
+  };
+
+  const handleCopyReelsPackage = async () => {
+    const reelsPack = [
+      '어깨·허벅지 있는 편인데 허리나 총장만 보고 옷 사다가 망한 적 있잖아.',
+      '내 스펙·체형 기준 핏 체크하기 👉 ' + SITE_URL,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(reelsPack);
+      setCopiedReelsLink(true);
+      setTimeout(() => setCopiedReelsLink(false), 2000);
     } catch {}
   };
 
@@ -246,7 +260,10 @@ export default function App() {
             <h1 className="mt-1 text-3xl font-black tracking-tight">{config?.brandName || 'FRAME FIT'}</h1>
             <p className="mt-1 text-sm text-sub">운동인 체형·종목별 사이즈 기준 및 핏 아카이브</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={handleCopyReelsPackage} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50">
+              {copiedReelsLink ? '릴스 링크·문구 복사됨!' : '릴스용 링크 복사'}
+            </button>
             <button type="button" onClick={() => setModal(true)} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50">
               기준 스펙
             </button>
