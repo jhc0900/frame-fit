@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v5';
+const STORAGE_KEY = 'frame_fit_gender_guide_v6';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -321,15 +321,21 @@ export default function App() {
                 <p className="mt-1 text-xs text-sub">{primaryRec.reason}</p>
                 <button
                   type="button"
-                  onClick={() => setGuideOpen((prev) => !prev)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setGuideOpen((prev) => !prev);
+                  }}
                   className="mt-3.5 inline-block rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90"
                 >
-                  {guideOpen ? '상세 가이드 접기' : primaryRec.ctaLabel}
+                  {guideOpen ? '상세 가이드 접기' : (primaryRec.ctaLabel || '추천 핏 가이드 보기')}
                 </button>
                 {guideOpen && (
                   <div className="mt-3 rounded-xl border border-line bg-paper p-3.5 text-xs leading-relaxed text-ink">
                     <div className="font-bold">실착 체크 가이드</div>
-                    <p className="mt-1 text-sub">{primaryRec.guide}</p>
+                    <p className="mt-1 text-sub">
+                      {primaryRec.guide || '어깨·암홀 또는 허벅지·밑위 단면 여유와 동작 시 당김 여부를 먼저 확인하세요.'}
+                    </p>
                   </div>
                 )}
               </div>
