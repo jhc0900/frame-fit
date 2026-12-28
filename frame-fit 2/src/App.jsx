@@ -13,7 +13,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v4';
+const STORAGE_KEY = 'frame_fit_gender_guide_v5';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -118,6 +118,7 @@ export default function App() {
   const [modal, setModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedQuick, setCopiedQuick] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const updateSpec = (patch) => setMe((prev) => ({ ...prev, ...patch }));
   const setField = (k, v) => updateSpec({ [k]: v });
@@ -318,14 +319,19 @@ export default function App() {
                 </div>
                 <h3 className="mt-1.5 text-base font-extrabold text-ink">{primaryRec.title}</h3>
                 <p className="mt-1 text-xs text-sub">{primaryRec.reason}</p>
-                <a
-                  href={primaryRec.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen((prev) => !prev)}
                   className="mt-3.5 inline-block rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90"
                 >
-                  {primaryRec.ctaLabel}
-                </a>
+                  {guideOpen ? '상세 가이드 접기' : primaryRec.ctaLabel}
+                </button>
+                {guideOpen && (
+                  <div className="mt-3 rounded-xl border border-line bg-paper p-3.5 text-xs leading-relaxed text-ink">
+                    <div className="font-bold">실착 체크 가이드</div>
+                    <p className="mt-1 text-sub">{primaryRec.guide}</p>
+                  </div>
+                )}
               </div>
             )}
           </section>
