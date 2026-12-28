@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { pickRecommendations } from '../data/recommendations';
 
 export const GENDER_OPTIONS = [
   { id: 'male', label: '남성 기준' },
@@ -30,6 +31,8 @@ export const FEMALE_TOP_SIZES = ['자동 계산', 'XS (80)', 'S (85)', 'M (90)',
 
 export const MALE_BOTTOM_SIZES = ['자동 계산', '28~29인치', '30~31인치', '32~33인치', '34~35인치', '36인치 이상'];
 export const FEMALE_BOTTOM_SIZES = ['자동 계산', '24~25인치 (XS)', '26인치 (S)', '27~28인치 (M)', '29~30인치 (L)', '31인치 이상 (XL+)'];
+
+const SHARE_URL = 'https://frame-fit-livid.vercel.app/';
 
 class ModalErrorBoundary extends React.Component {
   constructor(props) {
@@ -192,9 +195,31 @@ export function buildFitAnalysis(rawSpec) {
     `- 선호 핏: ${fitLabel}`,
     `- 체형 체크: ${partNames.length ? partNames.join(', ') : '없음'}`,
     `- 체크 팁: ${upperTip} / ${lowerTip}`,
+    `- 내 사이즈 재보기: ${SHARE_URL}`,
   ].join('\n');
 
-  return { h, w, bmi, gender, genderLabel, workoutType, upper, lower, upperLevel, lowerLevel, bodyType, fitLabel, topSize, bottomSize, upperTip, lowerTip, text };
+  const recommendations = pickRecommendations({ gender, workoutType, upper, lower, fitStyle });
+
+  return {
+    h,
+    w,
+    bmi,
+    gender,
+    genderLabel,
+    workoutType,
+    upper,
+    lower,
+    upperLevel,
+    lowerLevel,
+    bodyType,
+    fitLabel,
+    topSize,
+    bottomSize,
+    upperTip,
+    lowerTip,
+    recommendations,
+    text,
+  };
 }
 
 function ModalBody({ onClose, spec, onChangeSpec }) {
@@ -223,7 +248,11 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
 
   const report = useMemo(() => {
     const base = buildFitAnalysis({ ...s, gender, height, weight, topSizePref: topPref, bottomSizePref: bottomPref });
-    return { ...base, text: note.trim() ? `${base.text}\n- 메모: ${note.trim()}` : base.text };
+    const lines = base.text.split('\n');
+    if (note.trim()) {
+      lines.splice(lines.length - 1, 0, `- 메모: ${note.trim()}`);
+    }
+    return { ...base, text: lines.join('\n') };
   }, [s, gender, height, weight, topPref, bottomPref, note]);
 
   const copyReport = async () => {
@@ -321,10 +350,33 @@ function ModalBody({ onClose, spec, onChangeSpec }) {
           </table>
         </div>
 
-        <input type="text" placeholder="메모 남기기 (선택)" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: '100%', padding: 9, border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, marginBottom: 14, boxSizing: 'border-box' }} />
+        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, marginBottom: 14 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>내 핏 기준 맞춤 추천 (제휴/추천 슬롯)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {report.recommendations.map((rec) => (
+              <div key={rec.id} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: 10, padding: 11, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#475569' }}>{rec.badge}</div>
+                  <div style={{ marginTop: 3, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>{rec.title}</div>
+                  <div style={{ marginTop: 4, fontSize: 11.5, color: '#475569' }}>{rec.reason}</div>
+                </div>
+                <a
+                  href={rec.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ display: 'inline-block', textAlign: 'center', padding: '7px 10px', borderRadius: 8, background: '#0f172a', color: '#ffffff', fontSize: 11.5, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  {rec.ctaLabel}
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <input type="text" placeholder="공유할 메모 남기기 (선택)" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: '100%', padding: 9, border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, marginBottom: 14, boxSizing: 'border-box' }} />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-          <button type="button" onClick={copyReport} style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>{copied ? '복사됨!' : '분석표 텍스트 복사'}</button>
+          <button type="button" onClick={copyReport} style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>{copied ? '공유 텍스트 복사됨!' : '공유용 결과표 복사'}</button>
           <button type="button" onClick={onClose} style={{ padding: '10px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>닫기</button>
         </div>
       </div>

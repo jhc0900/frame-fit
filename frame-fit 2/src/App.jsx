@@ -12,7 +12,7 @@ import BodyFitReportModal, {
   buildFitAnalysis,
 } from './components/BodyFitReportModal';
 
-const STORAGE_KEY = 'frame_fit_gender_guide_v1';
+const STORAGE_KEY = 'frame_fit_gender_guide_v2';
 const DEFAULT_STATE = {
   gender: 'male',
   height: 175,
@@ -98,6 +98,7 @@ export default function App() {
   const [me, setMe] = useState(loadState);
   const [modal, setModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [copiedQuick, setCopiedQuick] = useState(false);
 
   const updateSpec = (patch) => setMe((prev) => ({ ...prev, ...patch }));
   const setField = (k, v) => updateSpec({ [k]: v });
@@ -131,6 +132,14 @@ export default function App() {
   const topSizes = me.gender === 'female' ? FEMALE_TOP_SIZES : MALE_TOP_SIZES;
   const bottomSizes = me.gender === 'female' ? FEMALE_BOTTOM_SIZES : MALE_BOTTOM_SIZES;
   const formula = useMemo(() => buildFitAnalysis(me), [me]);
+
+  const handleQuickShare = async () => {
+    try {
+      await navigator.clipboard.writeText(formula.text);
+      setCopiedQuick(true);
+      setTimeout(() => setCopiedQuick(false), 2000);
+    } catch {}
+  };
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -203,9 +212,14 @@ export default function App() {
               <h2 className="text-lg font-bold">2. 상·하의 사이즈 가이드</h2>
               <p className="mt-0.5 text-xs text-sub">{formula.genderLabel} 기준으로 상의와 하의를 분리해 보여줍니다.</p>
             </div>
-            <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90">
-              인바디 스타일 분석표 열기
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={handleQuickShare} className="rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50">
+                {copiedQuick ? '공유용 복사됨!' : '결과 공유 복사'}
+              </button>
+              <button type="button" onClick={() => setReportOpen(true)} className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90">
+                인바디 스타일 분석표 열기
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -231,6 +245,29 @@ export default function App() {
               <p className="mt-1 text-xs text-sub">{formula.lowerLevel} · {formula.lowerTip}</p>
             </div>
           </div>
+
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="mb-2.5 text-xs font-bold text-sub">내 핏 기준 추천 가이드</div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {formula.recommendations.map((rec) => (
+                <div key={rec.id} className="flex flex-col justify-between rounded-xl border border-line bg-white p-4">
+                  <div>
+                    <span className="text-[11px] font-bold text-sub">{rec.badge}</span>
+                    <h3 className="mt-1 text-sm font-extrabold text-ink">{rec.title}</h3>
+                    <p className="mt-1 text-xs text-sub">{rec.reason}</p>
+                  </div>
+                  <a
+                    href={rec.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-block rounded-lg border border-line bg-paper px-3 py-2 text-center text-xs font-bold text-ink hover:bg-gray-100"
+                  >
+                    {rec.ctaLabel}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
 
@@ -240,7 +277,9 @@ export default function App() {
             내 체형·사이즈 분석표 만들기
           </button>
         </div>
-        {config?.affiliateNotice && <p className="mt-4 text-center text-xs text-gray-500">{config.affiliateNotice}</p>}
+        <p className="mt-4 text-center text-xs text-gray-500">
+          {config?.affiliateNotice || '일부 추천 링크는 제휴 마케팅 링크가 포함될 수 있으며, 체형·실측 기준에 따라 개인차가 있을 수 있습니다.'}
+        </p>
       </footer>
 
       {modal && (
