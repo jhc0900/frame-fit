@@ -90,9 +90,12 @@ function SpecSlider({ label, unit, min, max, value, onChange }) {
   useEffect(() => setText(String(value)), [value]);
 
   const commit = () => {
-    const n = Number(String(text).replace(/\D/g, ''));
-    if (!n) return setText(String(value));
-    const c = Math.min(max, Math.max(min, n));
+    const digits = String(text).replace(/\D/g, '');
+    if (!digits) {
+      setText('');
+      return;
+    }
+    const c = Math.min(max, Math.max(min, Number(digits)));
     onChange(c);
     setText(String(c));
   };
